@@ -2,23 +2,23 @@
 
 ## Dataset Overview
 
-The **MuDD (Multimodal Deception Detection) Dataset** is a comprehensive multimodal dataset for deception detection research, collected at the University of Electronic Science and Technology of China (UESTC).
+The **MuDD (Multimodal Deception Detection) Dataset** is a multimodal dataset for deception detection research collected at the University of Electronic Science and Technology of China (UESTC). It is hosted on Hugging Face (**gated access, AES-256 encrypted `.7z` archives**) for approved academic research:
+
+👉 **Hugging Face Dataset Repository**: https://huggingface.co/datasets/jackron/MuDD
 
 ### Dataset Statistics
 
-- **Participants**: 130
-- **Total Recording Duration**: ~690 minutes across all participants
-- **Paradigm**: Number-guessing game with truth/deception instructions
+- **Participants**: 130 (`S001`–`S130`, anonymized)
+- **Total Recording Duration**: Approximately 690 minutes across all participants
+- **Paradigm**: Guilty Knowledge Test (GKT) number-guessing game with truth/deception instructions
 - **Data Modalities**:
-  - 📹 **Video**: Facial and upper-body recordings (30 fps; resolution is not specified in the paper)
-  - 🎵 **Audio**: Speech recordings (48 kHz; bit depth is not specified in the paper)
-  - 🧠 **Physiological Signals**:
-    - GSR (Galvanic Skin Response)
-    - PPG (Photoplethysmography)
-    - HR (Heart Rate)
-    - Physiological sampling rate: 256 Hz
-  - Big-Five personality scores as subject-level annotations
-- **Annotations**: Binary truth/deception labels and 10-class hidden-number targets
+  - 📹 **Video**: Aligned 224×224 facial frames (30 fps)
+  - 🎵 **Audio**: Synchronized speech segments (48 kHz, 16-bit mono WAV)
+  - 🧠 **Physiological Signals**: GSR, PPG, and HR (256 Hz Shimmer recordings)
+  - 🧩 **Personality Traits**: Big-Five personality annotations (60-item BFI-2 responses and O/C/E/A/N domain scores)
+- **Annotations & Benchmark Assets**: Clip-level binary truth/deception labels, trial-level 10-class hidden-number targets, official 5-fold cross-validation splits, and pre-extracted VideoMAEv2 (768-dim) and WavLM (1024-dim) features
+
+---
 
 ## How to Apply for Dataset Access
 
@@ -47,7 +47,7 @@ The application form is included in the Data Use Agreement document. You need to
 - Affiliation (university/research institution)
 - Position (student, postdoc, faculty, etc.)
 - ORCID or researcher ID (if available)
-- Brief research description (1-2 paragraphs)
+- Brief research description (1–2 paragraphs)
 
 **Section B: Supervisor/PI Approval (for students)**
 - Supervisor's name and email
@@ -55,21 +55,19 @@ The application form is included in the Data Use Agreement document. You need to
 
 ### Step 3: Submit Your Application
 
-**Email to**: darcy981020@gmail.com
+1. **Email the signed application**:
+   - **Email to**: `darcy981020@gmail.com` (or `liuyao@uestc.edu.cn`)
+   - **Subject**: `MuDD Dataset Access Request - [Your Name]`
+   - **Attach**: Completed and signed Data Use Agreement form (including the Supervisor/PI signature page for student applicants)
+2. **Request access on Hugging Face**:
+   - Submit an access request on the [Hugging Face MuDD dataset page](https://huggingface.co/datasets/jackron/MuDD) using the same institutional affiliation and email address.
 
-**Subject**: MuDD Dataset Access Request - [Your Name]
+### Step 4: Approval, Download & Decryption
 
-**Attach**:
-1. Completed and signed Data Use Agreement form
-2. (For students) Supervisor/PI signature page
-
-### Step 4: Wait for Approval
-
-- Contact the dataset administrator for the current review timeframe
-- You will receive an email with:
-  - Download instructions
-  - Access credentials (if applicable)
-  - Additional technical documentation
+- Applications are typically reviewed within 3–5 business days.
+- Once approved, your Hugging Face download request will be granted and you will receive an email containing the `.7z` archive decryption password.
+- Follow the SHA256 verification, decryption, and unpacking instructions on the [Hugging Face MuDD dataset page](https://huggingface.co/datasets/jackron/MuDD).
+- To prepare the symlinked directory layout expected by the GPD training scripts, run `MuDD_v1.0/scripts/build_gpd_workspace.py` as described in the [main README](../README.md#-quick-start).
 
 ---
 
@@ -82,7 +80,7 @@ The application form is included in the Data Use Agreement document. You need to
 - Report unauthorized access or data breaches immediately
 
 ### ❌ DON'T:
-- Share access credentials or dataset files with others
+- Share access credentials, decryption passwords, or dataset files with others
 - Upload raw data to public repositories
 - Attempt to identify or contact participants
 - Use the dataset for commercial purposes
@@ -108,12 +106,13 @@ Any publication using MuDD **must cite**:
 
 ## Contact
 
-For questions about dataset access or technical issues:
+For questions about dataset access:
 
-**Dataset Access Contact**:
-- **Name**: Peiyuan Jiang
-- **Affiliation**: University of Electronic Science and Technology of China
-- **Email**: darcy981020@gmail.com
+- **Peiyuan Jiang**: darcy981020@gmail.com
+- **Yao Liu** (Corresponding Author): liuyao@uestc.edu.cn
+- **Affiliation**: University of Electronic Science and Technology of China (UESTC)
+
+For code-related questions, please open an issue on [GitHub](https://github.com/PANPANKK/Deception-Detection/issues).
 
 ---
 
@@ -121,15 +120,15 @@ For questions about dataset access or technical issues:
 
 ### Q1: Can I use MuDD for my company's research project?
 
-**A**: MuDD is available only for non-commercial academic research. Commercial use requires separate authorization. Contact darcy981020@gmail.com for dataset inquiries.
+**A**: MuDD is available only for non-commercial academic research. Commercial use requires separate authorization. Contact `darcy981020@gmail.com` or `liuyao@uestc.edu.cn` for dataset inquiries.
 
 ### Q2: Can I share the dataset with my collaborators?
 
-**A**: Collaborators who need direct access must submit their own applications. You cannot share credentials or dataset files.
+**A**: Collaborators who need direct access must submit their own applications. You cannot share credentials, decryption passwords, or dataset files.
 
 ### Q3: Can I publish sample images or audio clips from MuDD?
 
-**A**: Raw or identifiable participant-level data (facial images) cannot be publicly released without prior written permission. You may publish aggregate statistics, evaluation results, and non-identifiable research artifacts.
+**A**: Raw or identifiable participant-level data (facial images, audio clips, or physiological recordings) cannot be publicly released without prior written permission. You may publish aggregate statistics, evaluation results, and non-identifiable research artifacts.
 
 ### Q4: What if I'm a student? Do I need my supervisor's approval?
 
