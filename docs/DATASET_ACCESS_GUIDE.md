@@ -20,43 +20,6 @@ The **MuDD (Multimodal Deception Detection) Dataset** is a comprehensive multimo
   - Big-Five personality scores as subject-level annotations
 - **Annotations**: Binary truth/deception labels and 10-class hidden-number targets
 
-The rates above follow paper Section 3; resolution and bit depth should be confirmed with the dataset administrator.
-
-### Data Structure
-
-The following is an illustrative raw-data layout, not the input format accepted by the released training scripts. Confirm the delivered layout with the dataset administrator. See [README required inputs](../README.md#required-inputs-and-external-teacher) for pre-extracted features, CSV labels, and `fold_i/{train_ids,test_ids}.txt` split files:
-
-```
-MuDD/
-├── video/
-│   ├── participant_001/
-│   │   ├── session_01.mp4
-│   │   └── ...
-│   └── ...
-├── audio/
-│   ├── participant_001/
-│   │   ├── session_01.wav
-│   │   └── ...
-│   └── ...
-├── physiological/
-│   ├── participant_001/
-│   │   ├── gsr.csv
-│   │   ├── ppg.csv
-│   │   └── hr.csv
-│   └── ...
-├── annotations/
-│   ├── labels.csv
-│   └── metadata.json
-└── splits/
-    ├── fold_1.json
-    ├── fold_2.json
-    ├── fold_3.json
-    ├── fold_4.json
-    └── fold_5.json
-```
-
----
-
 ## How to Apply for Dataset Access
 
 ### Step 1: Read the Data Use Agreement
@@ -169,7 +132,7 @@ For code-related questions:
 
 ### Q3: Can I publish sample images or audio clips from MuDD?
 
-**A**: Raw or identifiable participant-level data (facial images, audio clips, physiological signals) cannot be publicly released without prior written permission. You may publish aggregate statistics, evaluation results, and non-identifiable research artifacts.
+**A**: Raw or identifiable participant-level data (facial images) cannot be publicly released without prior written permission. You may publish aggregate statistics, evaluation results, and non-identifiable research artifacts.
 
 ### Q4: What if I'm a student? Do I need my supervisor's approval?
 
@@ -186,17 +149,3 @@ For code-related questions:
 ### Q7: Can I use MuDD to train commercial models?
 
 **A**: No. Training or validating models for commercial deployment is not permitted under the current agreement.
-
----
-
-## Updates and Announcements
-
-Check the [GitHub repository](https://github.com/PANPANKK/GPD) for:
-- Dataset updates or corrections
-- New baseline results
-- Code improvements
-- Community contributions
-
----
-
-**Last Updated**: September 2026
