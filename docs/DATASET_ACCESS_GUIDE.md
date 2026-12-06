@@ -115,9 +115,6 @@ For questions about dataset access or technical issues:
 - **Affiliation**: University of Electronic Science and Technology of China
 - **Email**: darcy981020@gmail.com
 
-For code-related questions:
-- Open an issue on [GitHub](https://github.com/PANPANKK/GPD/issues)
-
 ---
 
 ## Frequently Asked Questions
