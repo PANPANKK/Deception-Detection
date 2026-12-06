@@ -3,7 +3,7 @@
 **Official PyTorch implementation of MM'26 paper**
 
 [![Paper](https://img.shields.io/badge/Paper-MM'26-blue)](docs/GPD_MM26_Paper.pdf)
-[![Dataset](https://img.shields.io/badge/Dataset-MuDD-green)](#-dataset-access)
+[![Dataset](https://img.shields.io/badge/Dataset-MuDD%20on%20Hugging%20Face-FFD21E?logo=huggingface&logoColor=black)](https://huggingface.co/datasets/jackron/MuDD)
 [![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 
 ---
@@ -62,24 +62,29 @@ pip install -r requirements.txt
 
 ## 🗄️ Dataset Access
 
-The **MuDD (Multimodal Deception Detection) Dataset** is available for academic research purposes only.
+The **MuDD (Multimodal Deception Detection) Dataset** is hosted on Hugging Face (**gated access, AES-256 encrypted archives**) and is available for academic research purposes only:
+
+👉 **Hugging Face Dataset Repository**: https://huggingface.co/datasets/jackron/MuDD
 
 ### Dataset Overview
 
-- **130 participants**
-- **~690 minutes in total** with number-guessing game paradigm
-- **Multimodal recordings**:
-  - 📹 Video 
-  - 🎵 Audio
-  - 🧠 Physiological signals: GSR, PPG, HR 
-- **Ground-truth annotations** for binary truth/deception classification and 10-class hidden-number inference
+- **130 participants** (`S001`–`S130`, anonymized)
+- **Approximately 690 minutes in total** under the Guilty Knowledge Test (GKT) number-guessing game paradigm
+- **Six synchronized modalities**:
+  - 📹 Video (aligned 224×224 facial frames, 30 fps)
+  - 🎵 Audio (48 kHz mono WAV speech segments)
+  - 🧠 Physiological signals: GSR, PPG, HR (256 Hz Shimmer recordings)
+  - 🧩 Personality traits: Big-Five (60-item BFI-2 + O/C/E/A/N domain scores)
+- **Ground-truth annotations & benchmark assets**: Clip-level binary truth/deception labels, trial-level 10-class hidden-number labels, official 5-fold cross-validation splits, and pre-extracted VideoMAEv2 / WavLM features
 
 ### How to Access
 
 1. **Read the Data Use Agreement**: [MuDD_Data_Use_Agreement.docx](docs/MuDD_Data_Use_Agreement.docx)
-2. **Complete the Application Form**: Download and fill out the form in the agreement document
-3. **Submit your application**: Email the signed form to **darcy981020@gmail.com** (dataset access applications)
-4. **Student applicants**: Must obtain supervisor/PI signature
+2. **Complete the Application Form**: Download and fill out the form in the agreement document (student applicants must obtain supervisor/PI signature)
+3. **Submit your application**:
+   - Email the signed form to **darcy981020@gmail.com** (or **liuyao@uestc.edu.cn**) with subject `MuDD Dataset Access Request - [Your Name]`
+   - Submit an access request on the [Hugging Face MuDD dataset page](https://huggingface.co/datasets/jackron/MuDD)
+4. **Download & Decrypt**: Once approved, you will receive Hugging Face download access and the `.7z` archive decryption password via email. See the Hugging Face dataset page for SHA256 verification, decryption, and unpacking instructions.
 
 ### Terms of Use
 
@@ -126,9 +131,17 @@ teacher_checkpoints/fold_1/best_ckpt.pt
 ... through fold_5
 ```
 
+> **Using the official MuDD v1.0 release from Hugging Face**: After downloading, decrypting, and unpacking `MuDD_v1.0/` from https://huggingface.co/datasets/jackron/MuDD, run the bundled helper script to generate the exact directory layout above (`video_data/`, `audio_data/`, and `splits/5fold/`) via symlinks without duplicating files:
+>
+> ```bash
+> python MuDD_v1.0/scripts/build_gpd_workspace.py \
+>   --mudd_root /path/to/MuDD_v1.0 \
+>   --out_dir /path/to/gpd_workspace
+> ```
+
 `label.csv` needs `question_id,label` columns, with labels 0 (truth) or 1 (lie). Q03–Q22 must contain exactly two lie questions corresponding to the same hidden number. Split text files contain one subject ID per line; training and test IDs must be disjoint. Each subject should have one matching session in `features` and `dataset`; the loader currently chooses the first subdirectory in each independently.
 
-Feature formats supported: `.pt`, `.pth`, `.npy`, `.npz`. Raw-media preprocessing, split files, teacher source, and teacher checkpoints are not bundled. The default teacher requires `gsr_t2g.data` (`build_segment_table`, `load_subject_samples`, `records_to_arrays`) and `gsr_t2g.model.Time2GraphPlusForGSR` from the configured external repository. Teacher loading also needs its physiological input files under `data_root`; use the layout required by that repository. Obtain these inputs and its dependencies before training.
+Feature formats supported: `.pt`, `.pth`, `.npy`, `.npz`. Raw-media preprocessing, teacher source, and teacher checkpoints are not bundled in this code repository (official 5-fold splits, physiological CSVs, and pre-extracted VideoMAEv2/WavLM features are included in the [MuDD dataset release on Hugging Face](https://huggingface.co/datasets/jackron/MuDD)). The default teacher requires `gsr_t2g.data` (`build_segment_table`, `load_subject_samples`, `records_to_arrays`) and `gsr_t2g.model.Time2GraphPlusForGSR` from the configured external repository. Teacher loading also needs its physiological input files under `data_root`; use the layout required by that repository. Obtain these inputs and its dependencies before training.
 
 The paper DOI is retained in the citation, but it returned HTTP 404 during the 2026-10-07 link audit. The paper badge opens the [local paper copy](docs/GPD_MM26_Paper.pdf).
 
@@ -227,7 +240,6 @@ Run `python code/train_video_genlie_q2d_progressive_kd_5fold.py --help` to see a
 
 ---
 
-
 ## 📝 Citation
 
 If you use MuDD dataset or GPD code in your research, please cite:
@@ -264,10 +276,9 @@ For questions about the code or dataset access:
 
 ---
 
-
 ## 📌 Repository Structure
 
-```
+```text
 GPD/
 ├── README.md                 # This file
 ├── LICENSE                   # MIT License
@@ -285,7 +296,7 @@ GPD/
     ├── run_video_best.sh     # Video experiment script
     ├── run_audio_best.sh     # Audio experiment script
     ├── run_all.sh            # Run both modalities for one seed
-    └── run_paper_5seeds.sh    # Five independent 5-fold runs
+    └── run_paper_5seeds.sh   # Five independent 5-fold runs
 ```
 
 ---
