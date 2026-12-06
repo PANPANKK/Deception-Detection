@@ -60,12 +60,6 @@ mv GPD/gsr_time2graphplus GPD/teacher_checkpoints GPD/README_TEACHER.md .
 rmdir GPD
 ```
 
-*(Optional)* Verify teacher checkpoint checksums from the repository root:
-
-```bash
-sha256sum -c teacher_checkpoints/SHA256SUMS
-```
-
 3. Install student and teacher dependencies:
 
 ```bash
