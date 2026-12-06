@@ -41,21 +41,36 @@ This repository contains the official implementation of our MM'26 paper: **"GPD:
 - PyTorch 2.0+
 - CUDA-enabled GPU (recommended)
 
-The supplied `.sh` commands require Bash (Linux, macOS, WSL, or Git Bash). In Windows PowerShell, use the Python command below and pass paths explicitly. `requirements.txt` covers the student scripts; the external teacher repository has additional dependencies.
+The supplied `.sh` commands require Bash (Linux, macOS, WSL, or Git Bash). In Windows PowerShell, use the Python command below and pass paths explicitly.
 
 ### Setup
 
 1. Clone this repository:
 
 ```bash
-git clone https://github.com/PANPANKK/GPD.git
-cd GPD
+git clone https://github.com/PANPANKK/Deception-Detection.git
+cd Deception-Detection
 ```
 
-2. Install dependencies:
+2. Unpack the bundled GSR teacher source code and 5-fold checkpoints (`GPD_teacher_source_and_weights.zip`):
+
+```bash
+unzip GPD_teacher_source_and_weights.zip
+mv GPD/gsr_time2graphplus GPD/teacher_checkpoints GPD/README_TEACHER.md .
+rmdir GPD
+```
+
+*(Optional)* Verify teacher checkpoint checksums from the repository root:
+
+```bash
+sha256sum -c teacher_checkpoints/SHA256SUMS
+```
+
+3. Install student and teacher dependencies:
 
 ```bash
 pip install -r requirements.txt
+pip install -r gsr_time2graphplus/requirements.txt
 ```
 
 ---
@@ -93,36 +108,27 @@ The **MuDD (Multimodal Deception Detection) Dataset** is hosted on Hugging Face 
 - ❌ No redistribution or sharing with unauthorized parties
 - ✅ Must cite our paper in any publications using MuDD
 
-For full terms, see [MuDD_Data_Use_Agreement.docx](docs/MuDD_Data_Use_Agreement.docx).
+For full terms, see [MuDD_Data_Use_Agreement.docx](docs/MuDD_Data_Use_Agreement.docx) and [docs/DATASET_ACCESS_GUIDE.md](docs/DATASET_ACCESS_GUIDE.md).
 
 ---
 
 ## 🚀 Quick Start
 
-### Environment Variables
+### 1. Prepare Workspace from MuDD v1.0
 
-Before running the Bash experiment wrappers, set the required data paths. These variables are read by the wrappers, not by Python directly:
+Raw video/audio files are not passed directly to the student training scripts. After downloading, decrypting, and unpacking `MuDD_v1.0/` from https://huggingface.co/datasets/jackron/MuDD, run the bundled helper script to generate the exact directory layout (`video_data/`, `audio_data/`, and `splits/5fold/`) via symlinks without duplicating files:
 
 ```bash
-# For video-based student model
-export VIDEO_DATA_ROOT=/path/to/video/data
-export VIDEO_SPLIT_ROOT=/path/to/video/splits
-export VIDEO_TEACHER_REPO_ROOT=/path/to/video/teacher/repo
-export VIDEO_TEACHER_CKPT_ROOT=/path/to/video/teacher/checkpoints
-
-# For audio-based student model
-export AUDIO_DATA_ROOT=/path/to/audio/data
-export AUDIO_SPLIT_ROOT=/path/to/audio/splits
-export AUDIO_TEACHER_REPO_ROOT=/path/to/audio/teacher/repo
-export AUDIO_TEACHER_CKPT_ROOT=/path/to/audio/teacher/checkpoints
+python MuDD_v1.0/scripts/build_gpd_workspace.py \
+  --mudd_root /path/to/MuDD_v1.0 \
+  --out_dir /path/to/gpd_workspace
 ```
 
-### Required Inputs and External Teacher
-
-Raw video/audio files cannot be passed directly to these scripts. Provide pre-extracted question features and matching labels:
+The resulting layout expected by the scripts is:
 
 ```text
-data/<subject_id>/features/<session>/Q03.npy ... Q22.npy
+data/<subject_id>/features/<session>/Q03.{pt,npy} ... Q22.{pt,npy}
+data/<subject_id>/dataset/<session>/Event_001.csv ... Event_022.csv
 data/<subject_id>/dataset/<session>/label.csv
 splits/fold_1/train_ids.txt
 splits/fold_1/test_ids.txt
@@ -131,23 +137,29 @@ teacher_checkpoints/fold_1/best_ckpt.pt
 ... through fold_5
 ```
 
-> **Using the official MuDD v1.0 release from Hugging Face**: After downloading, decrypting, and unpacking `MuDD_v1.0/` from https://huggingface.co/datasets/jackron/MuDD, run the bundled helper script to generate the exact directory layout above (`video_data/`, `audio_data/`, and `splits/5fold/`) via symlinks without duplicating files:
->
-> ```bash
-> python MuDD_v1.0/scripts/build_gpd_workspace.py \
->   --mudd_root /path/to/MuDD_v1.0 \
->   --out_dir /path/to/gpd_workspace
-> ```
+`label.csv` requires `question_id,label` columns (`0` = truth, `1` = lie), with `Q03`–`Q22` containing exactly two lie questions corresponding to the same hidden number. Split text files contain one subject ID per line with disjoint train/test sets. Feature formats supported: `.pt`, `.pth`, `.npy`, `.npz`.
 
-`label.csv` needs `question_id,label` columns, with labels 0 (truth) or 1 (lie). Q03–Q22 must contain exactly two lie questions corresponding to the same hidden number. Split text files contain one subject ID per line; training and test IDs must be disjoint. Each subject should have one matching session in `features` and `dataset`; the loader currently chooses the first subdirectory in each independently.
+### 2. Set Environment Variables
 
-Feature formats supported: `.pt`, `.pth`, `.npy`, `.npz`. Raw-media preprocessing, teacher source, and teacher checkpoints are not bundled in this code repository (official 5-fold splits, physiological CSVs, and pre-extracted VideoMAEv2/WavLM features are included in the [MuDD dataset release on Hugging Face](https://huggingface.co/datasets/jackron/MuDD)). The default teacher requires `gsr_t2g.data` (`build_segment_table`, `load_subject_samples`, `records_to_arrays`) and `gsr_t2g.model.Time2GraphPlusForGSR` from the configured external repository. Teacher loading also needs its physiological input files under `data_root`; use the layout required by that repository. Obtain these inputs and its dependencies before training.
+Before running the Bash experiment wrappers, export the required paths:
 
-The paper DOI is retained in the citation, but it returned HTTP 404 during the 2026-10-07 link audit. The paper badge opens the [local paper copy](docs/GPD_MM26_Paper.pdf).
+```bash
+# Teacher code & checkpoints (from unzipped GPD_teacher_source_and_weights.zip)
+export VIDEO_TEACHER_REPO_ROOT="$PWD/gsr_time2graphplus"
+export VIDEO_TEACHER_CKPT_ROOT="$PWD/teacher_checkpoints"
+export AUDIO_TEACHER_REPO_ROOT="$PWD/gsr_time2graphplus"
+export AUDIO_TEACHER_CKPT_ROOT="$PWD/teacher_checkpoints"
 
-### Run Pre-configured Experiments
+# Student data & 5-fold splits (from build_gpd_workspace.py)
+export VIDEO_DATA_ROOT=/path/to/gpd_workspace/video_data
+export VIDEO_SPLIT_ROOT=/path/to/gpd_workspace/splits/5fold
+export AUDIO_DATA_ROOT=/path/to/gpd_workspace/audio_data
+export AUDIO_SPLIT_ROOT=/path/to/gpd_workspace/splits/5fold
+```
 
-The following scripts use the paper's Section 5.1 settings: Adam, 120 epochs, batch size 16, learning rate/weight decay 1e-4, hidden/re-embedding dimensions 512/256, dropout 0.3, digit KD weight 0.7, feature KD weight 0.2 for both modalities, and temperature 2.0. Test-based best-epoch selection follows the author's configuration.
+### 3. Run Pre-configured Experiments
+
+The scripts below run 5-fold cross-validation with Adam, 120 epochs, batch size 16, learning rate / weight decay `1e-4`, hidden / re-embedding dimensions `512` / `256`, dropout `0.3`, digit KD weight `0.7`, feature KD weight `0.2`, and temperature `2.0` (paper Section 5.1):
 
 ```bash
 # Train video-based student model
@@ -164,85 +176,90 @@ bash commands/run_all.sh /path/to/output_root
 
 ## 🏋️ Training
 
-### Basic Usage
+### Direct Python Usage
 
 ```bash
 python code/train_video_genlie_q2d_progressive_kd_5fold.py \
-  --data_root /path/to/video/data \
-  --split_root /path/to/video/splits \
-  --teacher_repo_root /path/to/teacher/repo \
-  --teacher_ckpt_root /path/to/teacher/checkpoints \
+  --data_root /path/to/gpd_workspace/video_data \
+  --split_root /path/to/gpd_workspace/splits/5fold \
+  --teacher_repo_root ./gsr_time2graphplus \
+  --teacher_ckpt_root ./teacher_checkpoints \
   --student_modality video \
   --out_dir /path/to/output \
   --select_on test \
-  --lambda_digit_kd 0.7 --temp_digit 2.0 \
+  --lambda_digit_kd 0.7 --lambda_feat_align 0.2 --temp_digit 2.0 \
   --epochs 120 --batch_size 16
 ```
 
 For Windows PowerShell, use a single line (Bash `\` line continuation and `export` do not work in PowerShell):
 
 ```powershell
-python code/train_video_genlie_q2d_progressive_kd_5fold.py --data_root "F:/path/to/video/data" --split_root "F:/path/to/video/splits" --teacher_repo_root "F:/path/to/teacher/repo" --teacher_ckpt_root "F:/path/to/teacher/checkpoints" --student_modality video --out_dir "F:/path/to/output" --select_on test --epochs 120 --batch_size 16
+python code/train_video_genlie_q2d_progressive_kd_5fold.py --data_root "F:/path/to/video_data" --split_root "F:/path/to/splits/5fold" --teacher_repo_root "./gsr_time2graphplus" --teacher_ckpt_root "./teacher_checkpoints" --student_modality video --out_dir "F:/path/to/output" --select_on test --epochs 120 --batch_size 16
 ```
 
-### Paper Preprocessing and Repeated Runs
+### Repeated Multi-Seed Runs
 
-Section 5.1 specifies GSR low-pass filtering at 2 Hz, downsampling 256→32 Hz, and resizing each segment to 448 points; the external teacher produces 80-dimensional features. Visual features use VideoMAEv2 (16 frames per temporal segment, 768 dimensions). Audio features use pretrained WavLM and local average pooling aligned to visual segment boundaries (768 dimensions). These preprocessing pipelines are described by the paper but are not bundled in this release.
-
-The main comparison requires five independent random-seed runs, each containing five folds. The paper does not list the five seed values; set `SEEDS` to the actual experiment list before running:
+To repeat the 5-fold experiment across multiple random seeds (passing `SEED` to the wrapper scripts):
 
 ```bash
-# Replace these example values with the actual five distinct experiment seeds.
-export SEEDS="42 43 44 45 46"
-bash commands/run_paper_5seeds.sh /path/to/new/output_root
+for s in 42 43 44 45 46; do
+  SEED=$s OUT_DIR=/path/to/output_root/video_seed_${s} bash commands/run_video_best.sh /path/to/output_root
+  SEED=$s OUT_DIR=/path/to/output_root/audio_seed_${s} bash commands/run_audio_best.sh /path/to/output_root
+done
 ```
 
-The output `paper_5seed_summary.json` reports mean/std across seed runs; folds are not treated as seed repetitions. `STD_DDOF=1` uses sample standard deviation (default); `STD_DDOF=0` uses population standard deviation. The paper does not specify this convention. Each seed's F1/AUC is a sample-weighted average of per-fold metrics, as stated in Section 5.1. Pooled binary metrics are preserved separately for diagnostics.
+### Preprocessing Notes
 
-The paper describes small-gap feature-first routing and large-gap no-feature routing. The implementation now follows that direction, Eq.(9)'s decreasing gap factor, and Eq.(10)'s squared L2 feature loss. These corrections change training behavior relative to the earlier release; rerun experiments in a fresh output directory. Numerical agreement with the paper has not been verified without the original inputs and teacher.
+- **GSR (Teacher)**: 2 Hz low-pass filter, downsampled from 256 Hz to 32 Hz, fixed 14-second segments (448 sampling points). The frozen `Time2GraphPlusForGSR` teacher outputs 80-dimensional penultimate embeddings. See `README_TEACHER.md` (inside `GPD_teacher_source_and_weights.zip`) for teacher training and inference commands.
+- **Visual (Student)**: Face detection & alignment followed by VideoMAEv2 feature extraction (768-dimensional embeddings).
+- **Audio (Student)**: Pretrained WavLM acoustic embeddings aligned to question segment boundaries (the pre-extracted `.npy` features released in MuDD v1.0 are 1024-dimensional and automatically detected by the dataloader).
 
 ### Key Arguments
 
-- `--student_modality`: Choose `video` or `audio` as the non-contact modality
+- `--student_modality`: Choose `video` or `audio` as the non-contact student modality
 - `--out_dir`: Output directory
-- `--teacher_ckpt_root`: Required teacher checkpoint directory
-- `--lambda_rank_kd`, `--lambda_digit_kd`, `--lambda_feat_align`: Loss weights (defaults: 0.0, 0.7, 0.2)
-- `--temp_rank`, `--temp_digit`: Distillation temperatures (both default to 2.0)
-- `--progressive_mode`, `--stage1_epochs`, `--stage2_epochs`: Progressive schedule
-- `--select_on`: `test` (default) follows the author's configured test-based best-epoch selection; `val` enables an optional inner validation split
-- `--val_ratio`: Inner validation split ratio when `--select_on val` (default: 0.2)
+- `--teacher_repo_root`, `--teacher_ckpt_root`: Paths to `gsr_time2graphplus/` and `teacher_checkpoints/`
+- `--lambda_rank_kd`, `--lambda_digit_kd`, `--lambda_feat_align`: Distillation loss weights (defaults: `0.0`, `0.7`, `0.2`)
+- `--temp_rank`, `--temp_digit`: Distillation temperatures (defaults: `2.0`)
+- `--progressive_mode`, `--stage1_epochs`, `--stage2_epochs`: Progressive weighting schedule
+- `--select_on`: `test` (default, matching the paper's evaluation setup) or `val` (enables an inner validation split via `--val_ratio`, default `0.2`)
 
-### Advanced Configuration
+For full hyperparameter settings, refer to `commands/run_video_best.sh` and `commands/run_audio_best.sh`, or run:
 
-For the full experiment configuration, refer to:
-- `commands/run_video_best.sh` for video configuration
-- `commands/run_audio_best.sh` for audio configuration
+```bash
+python code/train_video_genlie_q2d_progressive_kd_5fold.py --help
+```
 
 ---
 
 ## 📊 Evaluation
 
-After training, the script automatically evaluates on the test set and produces:
+After training, the script automatically evaluates on the 5-fold test splits and writes:
 
-- `summary.json`: Overall metrics across all folds
-- `fold_metrics.csv`: Per-fold performance breakdown
-- `detail_predictions.csv`: Sample-level predictions
+- `summary.json`: Overall Top-1/Top-2/Top-3 and sample-weighted fold-average F1/AUC (plus pooled binary diagnostics)
+- `fold_metrics.csv`: Per-fold performance and routing statistics
+- `detail_predictions.csv`: Subject-level hidden-digit predictions
 - `detail_question_binary.csv`: Question-level binary predictions
-- `model_complexity.{csv,json}`: Model size and computational cost
+- `model_complexity.{csv,json}`: Parameter count and FLOPs per sample
+- `fold_1/best_student.pt` – `fold_5/best_student.pt`: Best student checkpoints (including normalization statistics)
 
-### Checkpoints and Baseline Script
+### Non-Distilled Baseline Script
 
-The KD training script saves `fold_1/best_student.pt` through `fold_5/best_student.pt` and evaluates the selected student automatically. New checkpoints include the feature normalization statistics needed for reuse. A standalone checkpoint evaluation command is not provided in this release.
+`code/eval_video_genlie_5fold.py` trains and evaluates the standalone non-distilled GENLIE student baseline (it does not load `best_student.pt` from KD runs):
 
-Despite its filename, `code/eval_video_genlie_5fold.py` trains a separate baseline; it does not load `best_student.pt`. It selects epochs using test metrics, following the author's chosen experiment setting. The KD script also defaults to `--select_on test`; `val` remains available as an optional protocol.
-
-Run `python code/train_video_genlie_q2d_progressive_kd_5fold.py --help` to see all supported arguments.
+```bash
+python code/eval_video_genlie_5fold.py \
+  --data_root /path/to/gpd_workspace/video_data \
+  --split_root /path/to/gpd_workspace/splits/5fold \
+  --out_dir /path/to/baseline_output \
+  --feature_modality video --epochs 120 --batch_size 16
+```
 
 ---
 
 ## 📝 Citation
 
-If you use MuDD dataset or GPD code in your research, please cite:
+If you use the MuDD dataset or GPD code in your research, please cite:
 
 ```bibtex
 @inproceedings{jiang2026gpd,
@@ -255,13 +272,15 @@ If you use MuDD dataset or GPD code in your research, please cite:
 }
 ```
 
+The paper badge at the top opens the [local paper copy](docs/GPD_MM26_Paper.pdf).
+
 ---
 
 ## 📄 License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This code repository is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
-**Note**: The MuDD dataset is governed by a separate [Data Use Agreement](docs/MuDD_Data_Use_Agreement.docx) and is available only for approved academic research.
+**Note**: The MuDD dataset is governed separately by the [Data Use Agreement](docs/MuDD_Data_Use_Agreement.docx) and is available only for approved academic research.
 
 ---
 
@@ -279,24 +298,22 @@ For questions about the code or dataset access:
 ## 📌 Repository Structure
 
 ```text
-GPD/
-├── README.md                 # This file
-├── LICENSE                   # MIT License
-├── requirements.txt          # Python dependencies
+Deception-Detection/
+├── README.md                              # This file
+├── LICENSE                                # MIT License
+├── requirements.txt                       # Student Python dependencies
+├── GPD_teacher_source_and_weights.zip     # Frozen GSR teacher source (gsr_time2graphplus) & 5-fold checkpoints
 ├── docs/
-│   ├── MuDD_Data_Use_Agreement.docx # Dataset access agreement
-│   ├── GPD_MM26_Paper.pdf          # Local paper copy
-│   ├── DATASET_ACCESS_GUIDE.md     # Dataset application guide
-│   └── TECHNICAL_DOCUMENTATION.md  # Implementation notes
+│   ├── MuDD_Data_Use_Agreement.docx       # Dataset access agreement & application form
+│   ├── GPD_MM26_Paper.pdf                 # Local paper copy
+│   └── DATASET_ACCESS_GUIDE.md            # Dataset application guide
 ├── code/
-│   ├── train_video_genlie_q2d_progressive_kd_5fold.py  # Main training script
-│   ├── eval_video_genlie_5fold.py                      # Baseline training and shared utilities
-│   └── summarize_paper_runs.py                        # Five-seed mean/std summary
+│   ├── train_video_genlie_q2d_progressive_kd_5fold.py  # Main GPD progressive KD training & evaluation script
+│   └── eval_video_genlie_5fold.py                      # Non-distilled GENLIE baseline & shared utilities
 └── commands/
-    ├── run_video_best.sh     # Video experiment script
-    ├── run_audio_best.sh     # Audio experiment script
-    ├── run_all.sh            # Run both modalities for one seed
-    └── run_paper_5seeds.sh   # Five independent 5-fold runs
+    ├── run_video_best.sh                  # Video student experiment wrapper
+    ├── run_audio_best.sh                  # Audio student experiment wrapper
+    └── run_all.sh                         # Run both modalities sequentially
 ```
 
 ---
